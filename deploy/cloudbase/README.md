@@ -124,13 +124,14 @@ CloudBase 静态托管默认域名只服务静态文件，`/kugou`、`/netease`�
 页面通过构建期 `VITE_API_BASE`（以及运行时 `runtime-config.js` 的 `apiBase`）跨域调用网关，
 CORS 由 `folia-api` 统一处理。
 
-`FOLIA_CORS_ORIGIN` 可选：设置后固定允许的来源，不设置时回显请求的 `Origin`。
+`FOLIA_CORS_ORIGIN` 固定允许的来源，不设置时回显请求的 `Origin`。`cloudbaserc.json` 已把它固定为
+静态托管域名；换域名时同步改这里并重新部署 `folia-api`，否则页面调用 `/api/*` 会被浏览器拦下。
 
-`/kugou`、`/netease` 也必须配 `CORS_ALLOW_ORIGIN`，不能只依赖 `FOLIA_CORS_ORIGIN`：前者的 CORS 由
+`/kugou`、`/netease` 也必须配 `CORS_ALLOW_ORIGIN`，不能只依赖 `FOLIA_CORS_ORIGIN`：`/api` 的 CORS 由
 `folia-api` 自己写，后两个是上游 Express 服务写的，变量名不同。两个上游都默认回显任意 `Origin` 并
 返回 `Access-Control-Allow-Credentials: true`，而前端对这两家使用 `credentials: 'include'`；不配白名单时，
 用户登录后任何站点都能带着网关域的 cookie 读取 `/netease/user/account`、歌单与点赞接口。
-`cloudbaserc.json` 已把 `CORS_ALLOW_ORIGIN` 固定为静态托管域名；换域名时同步改这里并重新部署两个函数。
+`cloudbaserc.json` 已把三个函数的来源白名单都固定为静态托管域名；换域名时同步改这三处并重新部署。
 
 静态文件上传后，若浏览器仍加载旧资源，先确认 `https://<静态域名>/runtime-config.js` 已包含
 `apiBase`，再确认 `index.html` 引用的 `bootstrap-*.js` 是本次构建的哈希；PWA 的 Service Worker

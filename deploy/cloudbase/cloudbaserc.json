@@ -12,7 +12,10 @@
       "dir": ".build/folia-api",
       "timeout": 130,
       "memorySize": 512,
-      "installDependency": true
+      "installDependency": true,
+      "envVariables": {
+        "FOLIA_CORS_ORIGIN": "https://workbuddy-d8gdwbpy8f3195f49-1306615482.tcloudbaseapp.com"
+      }
     },
     {
       "name": "folia-kugou",
