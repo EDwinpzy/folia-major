@@ -6,6 +6,7 @@ import { getWebAiProvider, resolveWebApiBase, resolveWebApiUrl } from '../../../
 describe('getWebAiProvider', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
     });
 
     it('prefers the Docker runtime provider', () => {
@@ -35,6 +36,16 @@ describe('getWebAiProvider', () => {
 
         expect(resolveWebApiUrl('/api/health')).toBe('/api/health');
         expect(resolveWebApiBase('/kugou')).toBe('/kugou');
+    });
+
+    it('treats an empty runtime apiBase as unset and keeps the build-time address', () => {
+        // CloudBase 的 prepare-static.mjs 在没设 FOLIA_API_BASE 时会写出 apiBase: ""，
+        // 不能让它盖掉 VITE_API_BASE 编进 bundle 的网关地址。
+        vi.stubEnv('VITE_API_BASE', 'https://gateway.example.com');
+        vi.stubGlobal('window', { __FOLIA_RUNTIME_CONFIG__: { apiBase: '   ' } });
+
+        expect(resolveWebApiUrl('/api/health')).toBe('https://gateway.example.com/api/health');
+        expect(resolveWebApiBase('/netease')).toBe('https://gateway.example.com/netease');
     });
 
     it('sends same-origin paths to the configured gateway', () => {

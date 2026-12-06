@@ -113,7 +113,9 @@ public/nebbia-strokes.json
 .coven/
 # ignore workbuddy
 .workbuddy/
+# 部署排查用的临时脚本与截图（可能带 cookie），不进仓库
+.tmp-check/
 
-# CloudBase 函数构建产物（deploy/cloudbase/build-function.mjs 生成）
+# CloudBase 函数构建产物（deploy/cloudbase/build-function.mjs、build-platform-function.mjs 生成）
 deploy/cloudbase/.build/
 /.build/

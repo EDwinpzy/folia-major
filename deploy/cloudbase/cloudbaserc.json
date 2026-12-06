@@ -21,7 +21,22 @@
       "dir": ".build/folia-kugou",
       "timeout": 130,
       "memorySize": 512,
-      "installDependency": false
+      "installDependency": false,
+      "envVariables": {
+        "CORS_ALLOW_ORIGIN": "https://workbuddy-d8gdwbpy8f3195f49-1306615482.tcloudbaseapp.com"
+      }
+    },
+    {
+      "name": "folia-netease",
+      "type": "HTTP",
+      "runtime": "Nodejs20.19",
+      "dir": ".build/folia-netease",
+      "timeout": 130,
+      "memorySize": 512,
+      "installDependency": false,
+      "envVariables": {
+        "CORS_ALLOW_ORIGIN": "https://workbuddy-d8gdwbpy8f3195f49-1306615482.tcloudbaseapp.com"
+      }
     }
   ]
 }

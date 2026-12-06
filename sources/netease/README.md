@@ -5,8 +5,9 @@ Folia 内置的网易云音乐音源模组（Folium 2.0）。原来是 `src/serv
 
 - **上游**：第三方库 `@neteasecloudmusicapienhanced/api`（仓库 NeteaseCloudMusicApiEnhanced/api-enhanced），它代我们向网易云自己的
   接口（例如 `interface.music.163.com`）发请求。
-- **版本**：4.41.1。本目录的 `package.json`、根目录 `package.json`（网页版与单测用，钉死）和 `deploy/docker/netease-api/package.json`
-  都是；升级时几处一起改，连同各自的锁文件，再改 `core/neteaseRaw.ts` 的 `NETEASE_RAW_BACKEND`（单测核对它和根目录钉的版本一致）。
+- **版本**：4.41.1。本目录的 `package.json`、根目录 `package.json`（网页版与单测用，钉死）、`deploy/docker/netease-api/package.json`
+  和 `deploy/cloudbase/netease-api/package.json`（CloudBase 函数包）都是；升级时几处一起改，连同各自的锁文件，
+  再改 `core/neteaseRaw.ts` 的 `NETEASE_RAW_BACKEND`（单测核对它和根目录钉的版本一致）。
 - **桌面端怎么用**：包声明成 `asar`，构建把它和它的依赖装进 `deps.<指纹>.asar`。main 入口（`main/index.ts`）在工作线程
   （`worker.cjs`，源码 `main/neteaseApiWorker.cjs`，线程由 `main/neteaseApiHost.cjs` 开）里经 `@folia/source-deps` 从归档加载包，
   起一个只听 `127.0.0.1` 的本地服务；页面直接向 `http://127.0.0.1:<端口>` 发 HTTP（`core/netease.ts`），端口由 rpc `status` 给。
