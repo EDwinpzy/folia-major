@@ -18,7 +18,7 @@ const trimTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
  *
  * 运行时值是空串时按「没配置」处理，继续用构建期地址：旧版 prepare-static.mjs 在没设
  * FOLIA_API_BASE 时会写出 `apiBase: ""`，若把它当成有效值，就会盖掉 bundle 里的网关地址，
- * /api、/kugou、/netease 全部落回静态域名 404。现在 prepare-static.mjs 不再写空项，但已部署的
+ * 所有接口路径全部落回静态域名 404。现在 prepare-static.mjs 不再写空项，但已部署的
  * 旧 runtime-config.js 仍可能带着它。
  */
 export const getWebApiBase = (): string => {

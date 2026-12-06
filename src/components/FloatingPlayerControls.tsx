@@ -329,7 +329,8 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     // 手指点胶囊就点出那排的地方（clickOpensPalette），补发的 mouseenter 不再撑开胶囊，撑开交给浮出计时，
     // 不然 4 秒后那排收了胶囊还开着。播放入口设成歌曲墙时手指点不出那排，胶囊照旧靠补发的 mouseenter 撑开，
     // 不然正在放时收起的胶囊里只有进度条，拿不到暂停和切歌。
-    const hoverExpands = isHoverActive && !(isTouchHover && clickOpensPalette);
+    // 首页手指点胶囊只是去播放页，不在这里展开：展开的胶囊会盖住探索页下一栏的文字。
+    const hoverExpands = isHoverActive && !(isTouchHover && (clickOpensPalette || currentView === 'home'));
     // 定位模式强制展开：用户要看到的是最终形态的胶囊，而不是一条细进度条。
     // 更换浮层和提议开着时也展开：两者说的都是槽位按钮，按钮得看得见；提议条贴在胶囊上沿，
     // 要是悬停才展开，指针移上提议条那一下胶囊长高、提议条被顶走，会在展开和收起之间来回抖。

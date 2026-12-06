@@ -6,6 +6,7 @@ import { DEFAULT_THEME } from '../../src/services/baseThemes';
 import { PlayerBottomBarLayoutContext } from '../../src/components/floating-player/PlayerBottomBarLayoutContext';
 import { playerBottomBarLiveOffset } from '../../src/stores/motionSignals';
 import { usePlayerBottomBarLayoutStore } from '../../src/stores/usePlayerBottomBarLayoutStore';
+import { useBottomDockStore } from '../../src/stores/useBottomDockStore';
 import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX } from '../../src/utils/playerBottomBarLayout';
 import { PlayerState } from '../../src/types';
 import type { PlayerControlSlotActionId } from '../../src/components/floating-player/playerControlSlotActions';
@@ -33,9 +34,23 @@ const PILL_ACCOUNT = probeAccountController([{
  * 2. 拖动写 MotionValue 后，胶囊是否由 bottom 真正位移且不触发 React 重渲染
  * 探针把 liveOffset 的当前值镜像到 data 属性上，好让用例断言它。
  */
-const PlayerBottomBarProbe: React.FC = () => {
+type PlayerBottomBarProbeProps = {
+    /** 胶囊挂在哪个视图：首页触摸只跳播放页，不该展开。 */
+    currentView?: 'home' | 'player' | 'lattice';
+    /** 紧凑档展开后才会盖住下一栏文字，首页用例要固定在这个档位。 */
+    compact?: boolean;
+};
+
+const PlayerBottomBarProbe: React.FC<PlayerBottomBarProbeProps> = ({ currentView = 'player', compact = false }) => {
     const isPositioning = usePlayerBottomBarLayoutStore(state => state.isPositioning);
     const startPositioning = usePlayerBottomBarLayoutStore(state => state.startPositioning);
+    const isCompact = useBottomDockStore(state => state.layout === 'compact');
+    React.useLayoutEffect(() => {
+        if (!compact) return undefined;
+        const previous = useBottomDockStore.getState().layout;
+        useBottomDockStore.getState().setLayout('compact');
+        return () => useBottomDockStore.getState().setLayout(previous);
+    }, [compact]);
     const [committedOffset, setCommittedOffset] = useState(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX);
     const [seekCount, setSeekCount] = useState(0);
     const [playerNavigations, setPlayerNavigations] = useState(0);
@@ -58,6 +73,7 @@ const PlayerBottomBarProbe: React.FC = () => {
         <div
             className="relative h-screen bg-zinc-900"
             data-probe-positioning={isPositioning ? 'on' : 'off'}
+            data-probe-compact={isCompact ? 'on' : 'off'}
             data-probe-offset={offsetMirror}
             data-probe-committed={committedOffset}
             data-probe-seeks={seekCount}
@@ -107,7 +123,7 @@ const PlayerBottomBarProbe: React.FC = () => {
                 currentTime={currentTime}
                 duration={200}
                 loopMode="all"
-                currentView="player"
+                currentView={currentView}
                 audioSrc="probe://audio"
                 canTogglePlay
                 lyrics={null}

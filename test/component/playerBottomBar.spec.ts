@@ -8,6 +8,8 @@ import { expect, test } from './fixtures';
 
 const ROOT = '[data-probe-positioning]';
 const CAPSULE = '.rounded-full.cursor-pointer, .rounded-full.cursor-grab';
+/** 紧凑档的胶囊没有 rounded-full：形态由 compact-capsule 的裁切决定。 */
+const COMPACT_CAPSULE = '[data-ponder="player-bar"]';
 
 const offsetOf = (page: Page) => page.locator(ROOT).getAttribute('data-probe-offset');
 
@@ -282,6 +284,22 @@ test.describe('capsule navigation', () => {
         });
 
         expect(await paletteRequestSeq(page)).toBe(0);
+    });
+
+    test('a touch on the home capsule stays collapsed', async ({ page, mount }) => {
+        await mount('playerBottomBar', { currentView: 'home', compact: true });
+        await expect(page.locator(ROOT)).toHaveAttribute('data-probe-compact', 'on');
+        await expect(page.locator('[data-compact-capsule]')).toHaveAttribute('data-compact-capsule', 'rest');
+
+        // 手指进入胶囊时浏览器会补发 mouseenter：首页这一下只负责跳播放页，不能把胶囊撑开盖住下一栏。
+        await page.locator(COMPACT_CAPSULE).evaluate(element => {
+            element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch', pointerId: 7 }));
+            element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 7 }));
+            element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        });
+        await page.waitForTimeout(200);
+
+        await expect(page.locator('[data-compact-capsule]')).toHaveAttribute('data-compact-capsule', 'rest');
     });
 });
 
