@@ -39,8 +39,8 @@ describe('getWebAiProvider', () => {
     });
 
     it('treats an empty runtime apiBase as unset and keeps the build-time address', () => {
-        // CloudBase 的 prepare-static.mjs 在没设 FOLIA_API_BASE 时会写出 apiBase: ""，
-        // 不能让它盖掉 VITE_API_BASE 编进 bundle 的网关地址。
+        // 旧版 prepare-static.mjs 在没设 FOLIA_API_BASE 时会写出 apiBase: ""，已部署的
+        // runtime-config.js 仍可能带着它，不能让它盖掉 VITE_API_BASE 编进 bundle 的网关地址。
         vi.stubEnv('VITE_API_BASE', 'https://gateway.example.com');
         vi.stubGlobal('window', { __FOLIA_RUNTIME_CONFIG__: { apiBase: '   ' } });
 

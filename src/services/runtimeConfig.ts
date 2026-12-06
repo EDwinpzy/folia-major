@@ -16,9 +16,10 @@ const trimTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
  * 由 `VITE_API_BASE` 编进 bundle：runtime-config.js 是上传前才生成的，漏生成或没更新时不能
  * 只剩空串。Docker gateway 注入的 runtime-config.js 仍然优先（地址可以热改）。
  *
- * 运行时值是空串时按「没配置」处理，继续用构建期地址：CloudBase 的 prepare-static.mjs 在没设
+ * 运行时值是空串时按「没配置」处理，继续用构建期地址：旧版 prepare-static.mjs 在没设
  * FOLIA_API_BASE 时会写出 `apiBase: ""`，若把它当成有效值，就会盖掉 bundle 里的网关地址，
- * /api、/kugou、/netease 全部落回静态域名 404。
+ * /api、/kugou、/netease 全部落回静态域名 404。现在 prepare-static.mjs 不再写空项，但已部署的
+ * 旧 runtime-config.js 仍可能带着它。
  */
 export const getWebApiBase = (): string => {
     if (typeof window !== 'undefined') {
