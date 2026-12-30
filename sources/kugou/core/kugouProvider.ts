@@ -17,6 +17,7 @@ import { sizedKugouCover, kugouCovers } from './kugouCovers';
 import type { KugouErrorFactory, KugouTransport } from './kugouTransport';
 import { describeKugouLoginFailure, kugouCheckFailure } from './kugouLoginFailure';
 import { describeKugouFailure, isKugouTimeout, kugouNoUrlError } from './kugouFailure';
+import { createKugouSessionRefresh } from './kugouSessionRefresh';
 
 // sources/kugou/core/kugouProvider.ts
 // 酷狗音源的定义（folium.sources.register 收的那份）：迁之前 src/services/onlineMusic/kugou/kugouProvider.ts 的
@@ -1245,7 +1246,9 @@ export const createKugouSource = (env: KugouSourceTexts, transport: KugouTranspo
     };
 
     // The session and what was read with it go at once, before the first wait and whatever KuGou answers.
+    const sessionRefresh = createKugouSessionRefresh(transport, requestKugou);
     const logout = async (): Promise<void> => {
+        sessionRefresh.stop();
         const told = requestKugou('logout').catch(() => undefined);
         transport.forgetAccount();
         clearKugouLikedCaches();
@@ -1603,7 +1606,11 @@ export const createKugouSource = (env: KugouSourceTexts, transport: KugouTranspo
                             hasNickname: Boolean(user.nickname),
                             hasAvatar: Boolean(user.avatarUrl),
                         });
-                        return user.id && user.nickname ? user : null;
+                        if (user.id && user.nickname) {
+                            sessionRefresh.keepFresh();
+                            return user;
+                        }
+                        return null;
                     } catch (error) {
                         console.warn('[KugouProvider] login-status:error', error);
                         throw error;
@@ -1630,7 +1637,10 @@ export const createKugouSource = (env: KugouSourceTexts, transport: KugouTranspo
                     if (status === 0) return { state: 'expired' };
                     if (status === 1) return { state: 'waiting' };
                     if (status === 2 || status === 3) return { state: 'scanned' };
-                    if (status === 4 || data?.token) return { state: 'confirmed' };
+                    if (status === 4 || data?.token) {
+                        sessionRefresh.keepFresh();
+                        return { state: 'confirmed' };
+                    }
                     const message = String(valueOf(data, 'message', 'msg', 'error') || '');
                     return { state: 'error', message, failure: kugouCheckFailure(status, message) };
                 },

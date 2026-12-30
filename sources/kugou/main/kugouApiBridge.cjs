@@ -55,6 +55,7 @@ const OPERATION_MODULES = {
     login_qr_key: ['login_qr_key'],
     login_qr_create: ['login_qr_create'],
     login_qr_check: ['login_qr_check'],
+    login_token: ['login_token'],
     logout: [],
     user_detail: ['user_detail'],
     user_vip_detail: ['user_vip_detail'],
