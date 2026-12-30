@@ -13,6 +13,7 @@ export const QQ_SESSION_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = 'qqmusic_session';
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let listenersAttached = false;
 let lastAttemptAt = 0;
 let running: Promise<void> | null = null;
 // 后端没有这条路由（旧版本）：一个页面的生命周期里不会变，探到 404 就不再问。
@@ -49,6 +50,33 @@ export const refreshQqSession = (): Promise<void> => {
     return running;
 };
 
+const triggerIfDue = (): void => {
+    if (!hasQqSession()) {
+        stopQqSessionRefresh();
+        return;
+    }
+    if (Date.now() - lastAttemptAt >= QQ_SESSION_REFRESH_INTERVAL_MS) void refreshQqSession();
+};
+
+const handleVisibilityChange = (): void => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') triggerIfDue();
+};
+
+const handleOnline = (): void => {
+    triggerIfDue();
+};
+
+const detachListeners = (): void => {
+    if (!listenersAttached) return;
+    listenersAttached = false;
+    if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleOnline);
+    }
+};
+
 /**
  * 确认登录还在之后调用：距上次问超过一个间隔就马上问一次，并开始每个间隔问一次；会话没了就停。
  * 不看会话存法：sealed 与 stored 都要在到期前问到（见文件开头）；没有这条路由的旧后端第一次就探到 404，之后不再问。
@@ -56,13 +84,16 @@ export const refreshQqSession = (): Promise<void> => {
  */
 export const keepQqSessionFresh = (): void => {
     if (!timer) {
-        timer = setInterval(() => {
-            if (!hasQqSession()) {
-                stopQqSessionRefresh();
-                return;
-            }
-            void refreshQqSession();
-        }, QQ_SESSION_REFRESH_INTERVAL_MS);
+        timer = setInterval(triggerIfDue, QQ_SESSION_REFRESH_INTERVAL_MS);
+    }
+    if (!listenersAttached) {
+        listenersAttached = true;
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+        }
+        if (typeof window !== 'undefined') {
+            window.addEventListener('online', handleOnline);
+        }
     }
     if (Date.now() - lastAttemptAt >= QQ_SESSION_REFRESH_INTERVAL_MS) void refreshQqSession();
 };
@@ -71,6 +102,7 @@ export const keepQqSessionFresh = (): void => {
 export const stopQqSessionRefresh = (): void => {
     if (timer) clearInterval(timer);
     timer = null;
+    detachListeners();
     lastAttemptAt = 0;
 };
 

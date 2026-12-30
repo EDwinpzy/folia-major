@@ -13,7 +13,7 @@ import { buildKugouAnonymousSearch, buildKugouLegacyPlayInfo, type KugouPlainAns
 // （宿主给错换上音源名时换的是一个新对象，留着 message、cause、httpStatus）。
 
 export const KUGOU_OPERATIONS = [
-    'register_dev', 'login_qr_key', 'login_qr_create', 'login_qr_check', 'logout',
+    'register_dev', 'login_qr_key', 'login_qr_create', 'login_qr_check', 'login_token', 'logout',
     'user_detail', 'user_vip_detail', 'youth_union_vip', 'youth_day_vip', 'youth_day_vip_upgrade',
     'user_playlist', 'user_cloud', 'user_cloud_url', 'user_listen', 'search',
     'audio', 'krm_audio', 'song_url', 'song_url_new', 'song_climax', 'search_lyric', 'lyric', 'playlist_track_all',
@@ -37,6 +37,7 @@ const ENDPOINTS: Record<KugouOperation, string> = {
     login_qr_key: '/login/qr/key',
     login_qr_create: '/login/qr/create',
     login_qr_check: '/login/qr/check',
+    login_token: '/login/token',
     logout: '/logout',
     user_detail: '/user/detail',
     user_vip_detail: '/user/vip/detail',
@@ -87,7 +88,7 @@ const KUGOU_AUTH_FAILURE_STATUSES: ReadonlySet<number> = new Set([401, 403]);
 // docs/ku-go-api-docs.md: an authenticated request without valid cookie credentials fails with error_code 152.
 // KuGouMusicApi reports every other upstream failure (including plain network errors) as status 502 with
 // no stable login-expired code, so anything outside this set must not be treated as a logout signal.
-const KUGOU_AUTH_FAILURE_ERROR_CODES: ReadonlySet<number> = new Set([152]);
+const KUGOU_AUTH_FAILURE_ERROR_CODES: ReadonlySet<number> = new Set([152, 20018]);
 
 const BRIDGE_FIELDS = /KuGouApi\[([^\]]*)\](?::\s*(.*))?/;
 
@@ -448,6 +449,24 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
         store.set('userid', signIn.userId);
     };
 
+    /**
+     * Same-session token rotation (registered for Dedicatus D604): only writes the renewed token when
+     * both userid and the sent token still match what is stored, so a concurrent logout or account switch
+     * cannot be overwritten.
+     */
+    const rememberRenewedSession = (
+        sent: { userId: string; token: string },
+        nextToken: string,
+        cookieEntries: string[],
+    ): void => {
+        const trimmed = nextToken.trim();
+        if (!trimmed || /[;\s]/.test(trimmed)) return;
+        if (store.get('userid') !== sent.userId || store.get('token') !== sent.token) return;
+        store.set('token', trimmed);
+        const kept = cookieEntries.filter(entry => !ACCOUNT_COOKIE_ENTRY.test(entry));
+        if (kept.length) store.set('cookie', kept.join('; '));
+    };
+
     const ACCOUNT_COOKIE_ENTRY = /^(token|userid|user_id)=/i;
 
     /**
@@ -467,7 +486,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
         store.set('dfid', null);
     };
 
-    const persistWebSession = (operation: KugouOperation, response: any): void => {
+    const persistWebSession = (operation: KugouOperation, response: any, sentSession?: { userId: string; token: string }): void => {
         const signIn = confirmedSignIn(operation, response);
         const cookies = response?.cookie || response?.data?.cookie;
         const cookieEntries = (typeof cookies === 'string' ? cookies.split(';')
@@ -477,12 +496,21 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
         // Half of a pair is not taken: the other half would be the previous account's. Account cookies of
         // any other answer are left out, like its account fields.
         if (signIn?.token) rememberConfirmedSignIn({ token: signIn.token, userId: signIn.userId }, cookieEntries);
+        else if (operation === 'login_token' && sentSession) {
+            const payload = responsePayload(response);
+            const renewedToken = typeof payload?.token === 'string' ? payload.token.trim() : '';
+            if (renewedToken) rememberRenewedSession(sentSession, renewedToken, cookieEntries);
+            else rememberSessionCookies(cookieEntries);
+        }
         else rememberSessionCookies(cookieEntries);
         const dfid = responsePayload(response)?.dfid;
         if (dfid) store.set('dfid', String(dfid));
     };
 
     const execute = async (targetOperation: KugouOperation, targetParams: KugouParams): Promise<any> => {
+        const sentSession = targetOperation === 'login_token'
+            ? { userId: store.get('userid') ?? '', token: store.get('token') ?? '' }
+            : undefined;
         const query = new URLSearchParams();
         Object.entries(targetParams).forEach(([key, value]) => {
             if (value !== undefined) query.set(key, String(value));
@@ -503,7 +531,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
         // Every request made for a sign-in operation is limited, the device registration it may need too.
         const responseBody: unknown = await (LOGIN_REQUESTS.has(targetOperation) ? withLoginRequestLimit(send) : send());
         // What a sign-out is answered with is the session that just left: it is not written back.
-        if (targetOperation !== 'logout') persistWebSession(targetOperation, responseBody);
+        if (targetOperation !== 'logout') persistWebSession(targetOperation, responseBody, sentSession);
         return (responseBody as { body?: unknown } | null | undefined)?.body ?? responseBody;
     };
 

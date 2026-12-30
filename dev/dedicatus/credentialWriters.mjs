@@ -43,6 +43,8 @@ export const CREDENTIAL_WRITERS = {
     'sources/kugou/core/kugouTransport.ts': {
         // 确认的扫码登录（status 4）带来的 cookie 和账号，token 与 userid 整对写入
         rememberConfirmedSignIn: ['token', 'userid', 'cookie'],
+        // 同一会话的定时续期（login_token）：账号 id 和发出时的 token 都没变才写入新 token 与 cookie
+        rememberRenewedSession: ['token', 'cookie'],
         // 其他响应带回的 cookie：函数自己去掉账号项
         rememberSessionCookies: ['cookie'],
         // 桌面版的账号提示：只从确认的登录和 user_detail（桥接层填的是会话自己的账号）调用
